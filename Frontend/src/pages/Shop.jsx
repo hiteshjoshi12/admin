@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Filter,
   X,
@@ -24,6 +24,11 @@ import { getCollectionSchema, getBreadcrumbSchema } from "../components/seo/sche
 export default function Shop() {
   const dispatch = useDispatch();
   const topRef = useRef(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const isNewArrival = searchParams.get("isNewArrival") === "true";
+  const keyword = searchParams.get("keyword") || "";
+  const urlCategory = searchParams.get("category") || "";
 
   // Redux State
   const { items: reduxProducts, loading, error, pages, total } = useSelector((state) => state.products);
@@ -38,19 +43,28 @@ export default function Shop() {
     priceRange: null,
   });
 
-  // --- FETCH ALL PRODUCTS (No ?page=N pagination) ---
+  // --- FETCH ALL PRODUCTS (Chunked safely in productSlice) ---
   useEffect(() => {
+    const activeCategories =
+      filters.category.length > 0
+        ? filters.category
+        : urlCategory
+          ? urlCategory.split(",").filter(Boolean)
+          : [];
+
     dispatch(
       fetchProducts({
         pageNumber: 1,
         pageSize: 100,
-        category: filters.category,
+        keyword,
+        category: activeCategories,
         size: filters.size,
         priceRange: filters.priceRange,
         sort: sortOption,
+        isNewArrival,
       })
     );
-  }, [dispatch, filters, sortOption]);
+  }, [dispatch, filters, sortOption, isNewArrival, keyword, urlCategory]);
 
   const allProducts = reduxProducts || [];
 
@@ -70,13 +84,28 @@ export default function Shop() {
 
   const clearFilters = () => {
     setFilters({ category: [], size: [], priceRange: null });
+    if (isNewArrival || keyword || urlCategory) {
+      setSearchParams({});
+    }
   };
 
   const handleSortChange = (e) => {
     setSortOption(e.target.value);
   };
 
-  if (error) return <div className="min-h-screen flex items-center justify-center"><p className="text-red-500">Error loading products.</p></div>;
+  if (error) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-red-500 font-medium">Error loading products.</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-5 py-2 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-widest hover:bg-[#8B5E3C] transition-colors"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   const shopSchema = {
     '@context': 'https://schema.org',

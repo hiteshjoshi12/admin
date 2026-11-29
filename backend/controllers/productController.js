@@ -65,6 +65,10 @@ const getProducts = async (req, res) => {
       const sanitizedKeyword = String(req.query.keyword).trim().replace(/[-[\]{}()*+?.,\\^$|#\s]/g, "\\$&");
       query.name = { $regex: sanitizedKeyword, $options: "i" };
     }
+
+    if (req.query.isNewArrival === 'true') {
+      query.isNewArrival = true;
+    }
     
     if (req.query.category && req.query.category !== "all") {
       if (req.query.category.includes(',')) {
@@ -72,6 +76,13 @@ const getProducts = async (req, res) => {
           query.category = { $in: categories }; 
       } else {
           query.category = { $regex: req.query.category, $options: "i" };
+      }
+    }
+
+    if (req.query.size) {
+      const sizes = String(req.query.size).split(',').map(s => s.trim()).filter(Boolean);
+      if (sizes.length > 0) {
+        query.stock = { $elemMatch: { size: { $in: sizes }, quantity: { $gt: 0 } } };
       }
     }
 
@@ -92,7 +103,7 @@ const getProducts = async (req, res) => {
 
     const count = await Product.countDocuments(query);
     const products = await Product.find(query)
-      .select("-description -careInstructions -imageDetails -comfortNotes -fitTip") 
+      .select("-description -careInstructions -imageDetails -comfortNotes -fitTip -oldSlugs -material -color -embellishment -lining -sole -occasions -__v -updatedAt") 
       .sort(sortOption)
       .limit(pageSize)
       .skip(pageSize * (page - 1))
