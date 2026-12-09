@@ -1,6 +1,7 @@
 const SiteContent = require('../models/SiteContent');
 const defaultFestiveContent = require('../data/defaultFestiveContent');
 const defaultAboutContent = require('../data/defaultAboutContent');
+const defaultSaleContent = require('../data/defaultSaleContent');
 const { flushSeoCache } = require('../utils/seoRenderer');
 
 // @desc    Get site content
@@ -41,6 +42,11 @@ const getContent = async (req, res) => {
         content.aboutContent = defaultAboutContent;
       }
 
+      // Ensure saleContent has defaults if missing
+      if (!content.saleContent || !content.saleContent.hero) {
+        content.saleContent = defaultSaleContent;
+      }
+
       res.json(content);
     } else {
       // Return empty structure if nothing saved yet
@@ -54,7 +60,8 @@ const getContent = async (req, res) => {
           ncrPincodePrefixes: "11,12,201"
         },
         festiveContent: defaultFestiveContent,
-        aboutContent: defaultAboutContent
+        aboutContent: defaultAboutContent,
+        saleContent: defaultSaleContent
       });
     }
   } catch (error) {
@@ -88,6 +95,10 @@ const updateContent = async (req, res) => {
         content.aboutContent = req.body.aboutContent;
         content.markModified('aboutContent');
       }
+      if (req.body.saleContent !== undefined) {
+        content.saleContent = req.body.saleContent;
+        content.markModified('saleContent');
+      }
       const updatedContent = await content.save();
       flushSeoCache();
       res.json(updatedContent);
@@ -103,7 +114,8 @@ const updateContent = async (req, res) => {
           ncrPincodePrefixes: "11,12,201"
         },
         festiveContent: req.body.festiveContent || defaultFestiveContent,
-        aboutContent: req.body.aboutContent || defaultAboutContent
+        aboutContent: req.body.aboutContent || defaultAboutContent,
+        saleContent: req.body.saleContent || defaultSaleContent
       });
       const savedContent = await newContent.save();
       flushSeoCache();

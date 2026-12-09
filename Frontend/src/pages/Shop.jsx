@@ -37,6 +37,7 @@ export default function Shop() {
   // Local State
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [sortOption, setSortOption] = useState("newest");
+  const [retryCount, setRetryCount] = useState(0);
   const [filters, setFilters] = useState({
     category: [],
     size: [],
@@ -64,7 +65,7 @@ export default function Shop() {
         isNewArrival,
       })
     );
-  }, [dispatch, filters, sortOption, isNewArrival, keyword, urlCategory]);
+  }, [dispatch, filters, sortOption, isNewArrival, keyword, urlCategory, retryCount]);
 
   const allProducts = reduxProducts || [];
 
@@ -98,8 +99,8 @@ export default function Shop() {
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="text-red-500 font-medium">Error loading products.</p>
         <button
-          onClick={() => window.location.reload()}
-          className="px-5 py-2 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-widest hover:bg-[#8B5E3C] transition-colors"
+          onClick={() => setRetryCount((c) => c + 1)}
+          className="px-5 py-2 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-widest hover:bg-[#8B5E3C] transition-colors cursor-pointer"
         >
           Retry
         </button>

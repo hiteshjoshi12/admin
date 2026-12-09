@@ -1,55 +1,15 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { API_BASE_URL } from '../util/config';
+import { fetchProductsSafely } from '../util/productApi';
 
 // 1. ASYNC THUNK: Fetch All Products
 export const fetchProducts = createAsyncThunk(
   'products/fetchProducts',
-  async ({ pageNumber = 1, pageSize = 20, keyword = '', category, size, priceRange, sort, isNewArrival } = {}, { rejectWithValue }) => {
+  async (params = {}, { rejectWithValue }) => {
     try {
-      const SAFE_CHUNK_SIZE = 20;
-      const requestedSize = Math.max(1, Number(pageSize) || SAFE_CHUNK_SIZE);
-      const chunkSize = Math.min(requestedSize, SAFE_CHUNK_SIZE);
-
-      const buildUrl = (page) => {
-        const params = new URLSearchParams();
-        params.append('pageNumber', page);
-        params.append('pageSize', chunkSize);
-        if (keyword) params.append('keyword', keyword);
-        if (category && category.length > 0) params.append('category', category.join(','));
-        if (size && size.length > 0) params.append('size', size.join(','));
-        if (priceRange) params.append('priceRange', priceRange);
-        if (sort) params.append('sort', sort);
-        if (isNewArrival) params.append('isNewArrival', 'true');
-        return `${API_BASE_URL}/api/products?${params.toString()}`;
-      };
-
-      const firstRes = await fetch(buildUrl(pageNumber));
-      const firstData = await firstRes.json();
-      if (!firstRes.ok) throw new Error(firstData.message || 'Failed to fetch products');
-
-      if (requestedSize > SAFE_CHUNK_SIZE && firstData.pages > pageNumber) {
-        const maxPagesToFetch = Math.min(firstData.pages, Math.ceil(requestedSize / SAFE_CHUNK_SIZE));
-        const remainingPromises = [];
-        for (let p = pageNumber + 1; p <= maxPagesToFetch; p++) {
-          remainingPromises.push(
-            fetch(buildUrl(p)).then(async (res) => {
-              const d = await res.json();
-              if (!res.ok) throw new Error(d.message || 'Failed to fetch products');
-              return d.products || [];
-            })
-          );
-        }
-        const remainingChunks = await Promise.all(remainingPromises);
-        const allProducts = [...(firstData.products || []), ...remainingChunks.flat()];
-        return {
-          ...firstData,
-          products: allProducts.slice(0, requestedSize),
-        };
-      }
-
-      return firstData;
+      return await fetchProductsSafely(params);
     } catch (error) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.message || 'Failed to fetch products');
     }
   }
 );

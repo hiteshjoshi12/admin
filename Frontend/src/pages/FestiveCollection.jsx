@@ -29,6 +29,7 @@ import { toast } from "react-hot-toast";
 import { useDispatch, useSelector } from "react-redux";
 import { toggleWishlistAPI, toggleWishlistLocal } from "../redux/wishlistSlice";
 import { API_BASE_URL } from "../util/config";
+import { fetchProductsSafely } from "../util/productApi";
 import SEO from "../components/seo/SEO";
 import { 
   getCollectionSchema, 
@@ -42,6 +43,8 @@ import seoCopy from "@shared/seoCopy.json";
 export default function FestiveCollection() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [sortOption, setSortOption] = useState("newest");
   const [activeVibe, setActiveVibe] = useState("all");
   const [isStoryExpanded, setIsStoryExpanded] = useState(false);
@@ -107,23 +110,35 @@ export default function FestiveCollection() {
     fetchCMS();
   }, []);
 
-  // Fetch all festive products
+  // Fetch all festive products safely in small chunks with automatic retries
   useEffect(() => {
+    let cancelled = false;
     const fetchFestiveProducts = async () => {
       setLoading(true);
+      setFetchError(null);
       try {
-        const res = await fetch(`${API_BASE_URL}/api/products?category=festive&pageSize=100&sort=${sortOption}`);
-        const data = await res.json();
-        const productList = Array.isArray(data) ? data : data.products || [];
-        setProducts(productList);
+        const data = await fetchProductsSafely({
+          category: "festive",
+          pageSize: 100,
+          sort: sortOption,
+        });
+        if (!cancelled) {
+          setProducts(data.products || []);
+        }
       } catch (err) {
         console.error("Failed to fetch festive products", err);
+        if (!cancelled) {
+          setFetchError(err.message || "Failed to load festive juttis.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
     fetchFestiveProducts();
-  }, [sortOption]);
+    return () => { cancelled = true; };
+  }, [sortOption, retryCount]);
 
   // Vibe Filter Logic
   const filteredProducts = useMemo(() => {
@@ -478,6 +493,17 @@ export default function FestiveCollection() {
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-[#C5A059]" />
             <p className="text-xs uppercase tracking-widest text-gray-500 font-medium">Curating Festive Designs...</p>
+          </div>
+        ) : fetchError ? (
+          <div className="text-center py-20 max-w-md mx-auto">
+            <h3 className="text-xl font-serif text-[#1C1917] mb-2">Unable to Load Festive Juttis</h3>
+            <p className="text-xs text-gray-600 mb-5">Please check your connection and try again.</p>
+            <button
+              onClick={() => setRetryCount((c) => c + 1)}
+              className="px-5 py-2 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#C5A059] transition-colors cursor-pointer"
+            >
+              Retry
+            </button>
           </div>
         ) : filteredProducts.length === 0 ? (
           <div className="text-center py-20 max-w-md mx-auto">

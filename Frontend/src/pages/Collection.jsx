@@ -8,6 +8,7 @@ import { toast } from "react-hot-toast";
 import { useDispatch, useSelector } from "react-redux";
 import { toggleWishlistAPI, toggleWishlistLocal } from "../redux/wishlistSlice";
 import { API_BASE_URL } from "../util/config";
+import { fetchProductsSafely } from "../util/productApi";
 import SEO from "../components/seo/SEO";
 import { getCollectionSchema, getBreadcrumbSchema } from "../components/seo/schemaUtils";
 import FestiveCollection from "./FestiveCollection";
@@ -136,28 +137,43 @@ export default function Collection() {
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [sortOption, setSortOption] = useState("newest");
 
   // Get Config or Fallback
   const config = collectionConfig[category?.toLowerCase()] || collectionConfig.default;
   const { items: wishlistItems } = useSelector((state) => state.wishlist);
 
-  // Fetch Products
+  // Fetch Products safely in small chunks with automatic retries
   useEffect(() => {
+    let cancelled = false;
     const fetchProducts = async () => {
       setLoading(true);
+      setFetchError(null);
       try {
-        const res = await fetch(`${API_BASE_URL}/api/products?category=${category}&pageSize=100&sort=${sortOption}`);
-        const data = await res.json();
-        setProducts(Array.isArray(data) ? data : data.products || []);
+        const data = await fetchProductsSafely({
+          category,
+          pageSize: 100,
+          sort: sortOption,
+        });
+        if (!cancelled) {
+          setProducts(data.products || []);
+        }
       } catch (err) {
         console.error("Failed to fetch products", err);
+        if (!cancelled) {
+          setFetchError(err.message || "Failed to load products");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
     fetchProducts();
-  }, [category, sortOption]);
+    return () => { cancelled = true; };
+  }, [category, sortOption, retryCount]);
 
   // Handle Sort (Client-side sorting for smoothness if API doesn't handle it yet)
   const sortedProducts = [...products].sort((a, b) => {
@@ -278,6 +294,17 @@ export default function Collection() {
         {loading ? (
           <div className="flex justify-center py-20">
             <Loader2 className={`w-8 h-8 animate-spin ${config.text} opacity-50`} />
+          </div>
+        ) : fetchError ? (
+          <div className="text-center py-24">
+            <h3 className={`text-2xl font-serif mb-2 ${config.text}`}>Unable to load products</h3>
+            <p className="text-sm text-gray-500 mb-6">Please check your connection and try again.</p>
+            <button
+              onClick={() => setRetryCount((c) => c + 1)}
+              className="px-6 py-2.5 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-widest hover:bg-[#8B5E3C] transition-colors cursor-pointer"
+            >
+              Retry
+            </button>
           </div>
         ) : products.length === 0 ? (
           <div className="text-center py-32 opacity-50">

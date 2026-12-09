@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { 
   Save, Layout, Instagram, Image as ImageIcon, Plus, 
-  Trash2, Star, Grid, Video, PlayCircle, GripVertical, Truck, Sparkles, BookOpen 
+  Trash2, Star, Grid, Video, PlayCircle, GripVertical, Truck, Sparkles, BookOpen, Tag 
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { API_BASE_URL } from '../../util/config';
@@ -14,6 +14,7 @@ import { getOptimizedVideo } from '../../util/videoUtils';
 import FileUpload from '../admin/FileUpload';
 import FestiveCMS from './FestiveCMS';
 import AboutCMS from './AboutCMS';
+import SaleCMS from './SaleCMS';
 
 export default function CMS() {
   const { userInfo } = useSelector((state) => state.auth);
@@ -32,6 +33,7 @@ export default function CMS() {
         <TabButton active={activeTab === 'home'} onClick={() => setActiveTab('home')} icon={Layout} label="Home & Socials" />
         <TabButton active={activeTab === 'about'} onClick={() => setActiveTab('about')} icon={BookOpen} label="About Page" />
         <TabButton active={activeTab === 'festive'} onClick={() => setActiveTab('festive')} icon={Sparkles} label="Festive Collection" />
+        <TabButton active={activeTab === 'sale'} onClick={() => setActiveTab('sale')} icon={Tag} label="Sale Page" />
         <TabButton active={activeTab === 'bestsellers'} onClick={() => setActiveTab('bestsellers')} icon={Star} label="Best Sellers" />
         <TabButton active={activeTab === 'collections'} onClick={() => setActiveTab('collections')} icon={Grid} label="Collections" />
         <TabButton active={activeTab === 'runway'} onClick={() => setActiveTab('runway')} icon={Video} label="Runway" />
@@ -41,6 +43,7 @@ export default function CMS() {
       {activeTab === 'home' && <HomeCMS userInfo={userInfo} />}
       {activeTab === 'about' && <AboutCMS userInfo={userInfo} />}
       {activeTab === 'festive' && <FestiveCMS userInfo={userInfo} />}
+      {activeTab === 'sale' && <SaleCMS userInfo={userInfo} />}
       {activeTab === 'bestsellers' && <BestSellersCMS userInfo={userInfo} />}
       {activeTab === 'collections' && <CollectionsCMS userInfo={userInfo} />}
       {activeTab === 'runway' && <RunwayCMS userInfo={userInfo} />}

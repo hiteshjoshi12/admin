@@ -30,6 +30,9 @@ const siteContentSchema = mongoose.Schema({
   },
   aboutContent: {
     type: mongoose.Schema.Types.Mixed
+  },
+  saleContent: {
+    type: mongoose.Schema.Types.Mixed
   }
 }, {
   timestamps: true,

@@ -4,12 +4,14 @@ import { ChevronDown, ShoppingBag, Loader2, Copy, Plus, Ticket, X, Check } from 
 import { toast } from 'react-hot-toast';
 
 // REDUX & API
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { addToCart } from '../redux/cartSlice';
 import { API_BASE_URL } from '../util/config';
+import { fetchProductsSafely } from '../util/productApi';
 import { getOptimizedImage } from '../util/imageUtils';
 import SEO from '../components/seo/SEO';
 import { getCollectionSchema, getBreadcrumbSchema } from '../components/seo/schemaUtils';
+import { defaultSaleContent } from '../data/defaultSaleContent';
 
 export default function Sale() {
   const dispatch = useDispatch();
@@ -19,12 +21,10 @@ export default function Sale() {
   const [allProducts, setAllProducts] = useState([]);
   const [displayedProducts, setDisplayedProducts] = useState([]); 
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [activeDropdown, setActiveDropdown] = useState(null);
-  
-  // PAGINATION
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [cmsContent, setCmsContent] = useState(defaultSaleContent);
 
   // Filters
   const [filters, setFilters] = useState({
@@ -33,64 +33,58 @@ export default function Sale() {
     category: null
   });
 
-  // --- 1. FETCH PRODUCTS ---
-  const fetchProducts = async (pageNumber = 1) => {
-    try {
-      if (pageNumber === 1) setLoading(true);
-      else setLoadingMore(true);
-
-      const res = await fetch(`${API_BASE_URL}/api/products?pageNumber=${pageNumber}`);
-      const data = await res.json();
-      
-      if (res.ok) {
-        let newProducts = [];
-        let total = 1;
-
-        if (data.products && Array.isArray(data.products)) {
-            newProducts = data.products;
-            total = data.pages || 1;
-        } else if (Array.isArray(data)) {
-            newProducts = data;
-        }
-
-        setTotalPages(total);
-
-        if (pageNumber === 1) {
-            setAllProducts(newProducts);
-            // Only show items that are actually on sale or have a discount
-            // Logic: originalPrice > price
-            const saleItems = newProducts.filter(p => Number(p.originalPrice) > Number(p.price));
-            // Fallback: If no explicit sale items, show all (for demo purposes), otherwise show saleItems
-            setDisplayedProducts(saleItems.length > 0 ? saleItems : newProducts); 
-        } else {
-            const updatedList = [...allProducts, ...newProducts];
-            setAllProducts(updatedList);
-            setDisplayedProducts(applyFilters(updatedList, filters));
-        }
-
-      } else {
-        toast.error("Failed to load products");
-      }
-    } catch (error) {
-      console.error("Failed to fetch products", error);
-      toast.error("Network error");
-    } finally {
-      setLoading(false);
-      setLoadingMore(false);
-    }
-  };
-
+  // --- 0. FETCH CMS CONTENT ---
   useEffect(() => {
-    fetchProducts(1);
-    window.scrollTo(0, 0);
+    fetch(`${API_BASE_URL}/api/content`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.saleContent) {
+          setCmsContent({
+            hero: { ...defaultSaleContent.hero, ...(data.saleContent.hero || {}) },
+            promo: { ...defaultSaleContent.promo, ...(data.saleContent.promo || {}) },
+            seo: { ...defaultSaleContent.seo, ...(data.saleContent.seo || {}) },
+            emptyState: { ...defaultSaleContent.emptyState, ...(data.saleContent.emptyState || {}) },
+          });
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load Sale CMS content, using defaults', err);
+      });
   }, []);
+
+  // --- 1. FETCH PRODUCTS ---
+  useEffect(() => {
+    let cancelled = false;
+    const loadSaleProducts = async () => {
+      setLoading(true);
+      setFetchError(null);
+      try {
+        const data = await fetchProductsSafely({ pageNumber: 1, pageSize: 100 });
+        if (cancelled) return;
+        const productsList = data.products || [];
+        const saleItems = productsList.filter((p) => Number(p.originalPrice) > Number(p.price));
+        const baseList = saleItems.length > 0 ? saleItems : productsList;
+        setAllProducts(baseList);
+        setDisplayedProducts(applyFilters(baseList, filters));
+      } catch (error) {
+        console.error('Failed to fetch products', error);
+        if (!cancelled) {
+          setFetchError(error.message || 'Failed to load products');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+    loadSaleProducts();
+    window.scrollTo(0, 0);
+    return () => { cancelled = true; };
+  }, [retryCount]);
 
   // --- 2. FILTER LOGIC ---
   const applyFilters = (products, currentFilters) => {
       let result = [...products];
-
-      // Always ensure we prioritize sale items in the view
-      // result = result.filter(p => Number(p.originalPrice) > Number(p.price));
 
       if (currentFilters.size) {
         result = result.filter(p => 
@@ -118,14 +112,6 @@ export default function Sale() {
 
 
   // --- HANDLERS ---
-  const handleLoadMore = () => {
-      if (page < totalPages) {
-          const nextPage = page + 1;
-          setPage(nextPage);
-          fetchProducts(nextPage);
-      }
-  };
-
   const toggleDropdown = (name) => setActiveDropdown(activeDropdown === name ? null : name);
 
   const setFilter = (key, value) => {
@@ -160,14 +146,21 @@ export default function Sale() {
     }
   };
 
+  const hero = cmsContent.hero || defaultSaleContent.hero;
+  const promo = cmsContent.promo || defaultSaleContent.promo;
+  const seo = cmsContent.seo || defaultSaleContent.seo;
+  const emptyState = cmsContent.emptyState || defaultSaleContent.emptyState;
+  const activeCouponCode = promo.couponCode ? promo.couponCode.trim() : '';
+
   const copyCoupon = () => {
-    navigator.clipboard.writeText("INAUGURAL10");
-    toast.success("Code copied: INAUGURAL10");
+    if (!activeCouponCode) return;
+    navigator.clipboard.writeText(activeCouponCode);
+    toast.success(`Code copied: ${activeCouponCode}`);
   };
 
   const hasActiveFilters = filters.size || filters.priceRange || filters.category;
 
-  if (loading && page === 1) {
+  if (loading) {
      return (
         <div className="min-h-screen flex items-center justify-center bg-white">
            <Loader2 className="w-8 h-8 animate-spin text-[#1C1917]" />
@@ -179,8 +172,8 @@ export default function Sale() {
     '@context': 'https://schema.org',
     '@graph': [
       getCollectionSchema(
-        'The Archive Sale — Handcrafted Juttis',
-        'Exclusive access to our handcrafted favorites at exceptional prices. Quantities are limited.',
+        hero.title,
+        hero.subtitle,
         '/sale'
       ),
       getBreadcrumbSchema([
@@ -193,10 +186,10 @@ export default function Sale() {
   return (
     <div className="bg-white min-h-screen pt-20" ref={topRef}>
       <SEO
-        title="Archive Sale — Exclusive Offers on Handcrafted Juttis | Beads and Bloom"
-        description="Limited-time archive event. Enjoy exceptional prices on handcrafted juttis and artisanal mojris. Use code INAUGURAL10 for an extra 10% discount while stocks last."
+        title={seo.title}
+        description={seo.description}
         canonical="/sale"
-        keywords="juttis on sale, ethnic footwear discount, bridal jutti offers, clearance mojris, designer jutti coupon INAUGURAL10"
+        keywords="juttis on sale, ethnic footwear discount, bridal jutti offers, clearance mojris, designer jutti sale"
         schema={saleSchema}
       />
 
@@ -206,24 +199,30 @@ export default function Sale() {
         <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(#1C1917 1px, transparent 1px)', backgroundSize: '30px 30px' }}></div>
         
         <div className="relative z-10 max-w-2xl mx-auto animate-fade-up">
-          <span className="text-[#FF2865] text-[10px] font-bold uppercase tracking-[0.3em] mb-4 block">Limited Time Event</span>
-          <h1 className="text-5xl md:text-7xl font-serif text-[#1C1917] mb-6 tracking-tight">The Archive Sale — Handcrafted Juttis</h1>
-          <p className="text-gray-500 text-sm md:text-base font-light mb-10 max-w-md mx-auto">
-            Exclusive access to our handcrafted favorites at exceptional prices. Quantities are limited.
-          </p>
+          {hero.badge && (
+            <span className="text-[#FF2865] text-[10px] font-bold uppercase tracking-[0.3em] mb-4 block">{hero.badge}</span>
+          )}
+          <h1 className="text-5xl md:text-7xl font-serif text-[#1C1917] mb-6 tracking-tight">{hero.title}</h1>
+          {hero.subtitle && (
+            <p className="text-gray-500 text-sm md:text-base font-light mb-10 max-w-md mx-auto">
+              {hero.subtitle}
+            </p>
+          )}
 
-          {/* Coupon Ticket */}
-          <div onClick={copyCoupon} className="group cursor-pointer inline-flex items-center bg-white border border-[#1C1917] px-6 py-4 rounded-xl shadow-sm hover:shadow-md transition-all relative overflow-hidden">
-             <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#FF2865]"></div>
-             <div className="text-left mr-8">
-                <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">Extra 10% Off Code</p>
-                <p className="text-lg font-mono font-bold text-[#1C1917] tracking-widest group-hover:text-[#FF2865] transition-colors">INAUGURAL10</p>
-             </div>
-             <div className="h-8 w-[1px] bg-gray-200 mx-4"></div>
-             <span className="text-xs font-bold uppercase tracking-widest text-gray-400 group-hover:text-[#1C1917] flex items-center gap-2">
-                <Copy size={14} /> Copy
-             </span>
-          </div>
+          {/* Coupon Ticket (CMS controlled) */}
+          {promo.showCoupon && activeCouponCode && (
+            <div onClick={copyCoupon} className="group cursor-pointer inline-flex items-center bg-white border border-[#1C1917] px-6 py-4 rounded-xl shadow-sm hover:shadow-md transition-all relative overflow-hidden">
+               <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#FF2865]"></div>
+               <div className="text-left mr-8">
+                  <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">{promo.couponLabel || 'Special Offer Code'}</p>
+                  <p className="text-lg font-mono font-bold text-[#1C1917] tracking-widest group-hover:text-[#FF2865] transition-colors">{activeCouponCode}</p>
+               </div>
+               <div className="h-8 w-[1px] bg-gray-200 mx-4"></div>
+               <span className="text-xs font-bold uppercase tracking-widest text-gray-400 group-hover:text-[#1C1917] flex items-center gap-2">
+                  <Copy size={14} /> Copy
+               </span>
+            </div>
+          )}
         </div>
       </section>
 
@@ -334,40 +333,41 @@ export default function Sale() {
           })}
         </div>
 
-        {/* --- LOAD MORE --- */}
-        <div className="text-center mt-20 mb-8">
-           {loadingMore ? (
-               <div className="flex items-center justify-center gap-2 opacity-50">
-                   <Loader2 className="w-5 h-5 animate-spin" />
-                   <span className="text-xs font-bold uppercase tracking-widest">Loading...</span>
-               </div>
-           ) : (
-               page < totalPages ? (
-                   <button onClick={handleLoadMore} className="group relative px-10 py-4 overflow-hidden rounded-full border border-[#1C1917] bg-transparent text-[#1C1917] transition-all hover:bg-[#1C1917] hover:text-white">
-                      <span className="relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] flex items-center gap-2">
-                         View More
-                      </span>
-                   </button>
-               ) : (
-                   displayedProducts.length > 0 && (
-                      <div className="flex items-center justify-center gap-4 opacity-20">
-                         <div className="h-[1px] w-12 bg-black"></div>
-                         <span className="text-[9px] uppercase tracking-[0.3em] font-serif">End</span>
-                         <div className="h-[1px] w-12 bg-black"></div>
-                      </div>
-                   )
-               )
-           )}
-        </div>
+        {/* --- END MARKER --- */}
+        {displayedProducts.length > 0 && (
+          <div className="text-center mt-20 mb-8">
+            <div className="flex items-center justify-center gap-4 opacity-20">
+              <div className="h-[1px] w-12 bg-black"></div>
+              <span className="text-[9px] uppercase tracking-[0.3em] font-serif">End</span>
+              <div className="h-[1px] w-12 bg-black"></div>
+            </div>
+          </div>
+        )}
+
+        {/* Error State */}
+        {fetchError && !loading && (
+          <div className="text-center py-24">
+            <h3 className="text-2xl font-serif text-[#1C1917] mb-2">Unable to load sale items.</h3>
+            <p className="text-gray-400 text-sm mb-6">Please check your connection and try again.</p>
+            <button
+              onClick={() => setRetryCount((c) => c + 1)}
+              className="px-6 py-2.5 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-widest hover:bg-[#FF2865] transition-colors cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* Empty State */}
-        {(!displayedProducts || displayedProducts.length === 0) && !loading && (
+        {!fetchError && (!displayedProducts || displayedProducts.length === 0) && !loading && (
           <div className="text-center py-32 opacity-0 animate-fade-in forwards" style={{animationDelay: '0.2s'}}>
-            <h3 className="text-2xl font-serif text-[#1C1917] mb-2">No sale items found.</h3>
-            <p className="text-gray-400 text-sm mb-6">Check back later for new markdowns.</p>
-            <button onClick={clearAllFilters} className="text-[#1C1917] border-b border-[#1C1917] pb-1 hover:text-[#FF2865] hover:border-[#FF2865] transition-all text-xs font-bold uppercase tracking-widest">
-                Clear Filters
-            </button>
+            <h3 className="text-2xl font-serif text-[#1C1917] mb-2">{emptyState.title}</h3>
+            <p className="text-gray-400 text-sm mb-6">{emptyState.subtitle}</p>
+            {hasActiveFilters && (
+              <button onClick={clearAllFilters} className="text-[#1C1917] border-b border-[#1C1917] pb-1 hover:text-[#FF2865] hover:border-[#FF2865] transition-all text-xs font-bold uppercase tracking-widest">
+                  Clear Filters
+              </button>
+            )}
           </div>
         )}
       </div>
