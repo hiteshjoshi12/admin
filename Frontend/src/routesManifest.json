@@ -80,7 +80,11 @@
       "displayName": "Privacy Policy"
     }
   },
-  "collectionRoutes": ["bridal", "festive", "casual"],
+  "collectionRoutes": [
+    "bridal",
+    "festive",
+    "casual"
+  ],
   "privateRoutes": [
     "/cart",
     "/checkout",
