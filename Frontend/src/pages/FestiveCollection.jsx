@@ -1,43 +1,41 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { 
-  ChevronDown, 
-  ChevronUp, 
-  Loader2, 
-  Heart, 
-  Sparkles, 
+import {
+  ChevronDown,
+  ChevronUp,
+  ChevronRight,
+  Loader2,
+  Sparkles,
   Crown,
   Sun,
   Gem,
   Tag,
-  ShieldCheck, 
-  Truck, 
-  Star, 
-  Layers, 
-  Award, 
-  ArrowRight, 
-  SlidersHorizontal, 
-  Check, 
-  BookOpen, 
-  X, 
-  MessageCircle 
+  ShieldCheck,
+  Truck,
+  Star,
+  Award,
+  ArrowRight,
+  SlidersHorizontal,
+  Check,
+  BookOpen,
+  X,
+  MessageCircle,
+  RotateCcw,
 } from "lucide-react";
-import { getOptimizedImage } from "../util/imageUtils";
-import { toast } from "react-hot-toast";
 
 // REDUX
-import { useDispatch, useSelector } from "react-redux";
-import { toggleWishlistAPI, toggleWishlistLocal } from "../redux/wishlistSlice";
+import { useSelector } from "react-redux";
 import { API_BASE_URL } from "../util/config";
 import { fetchProductsSafely } from "../util/productApi";
 import SEO from "../components/seo/SEO";
-import { 
-  getCollectionSchema, 
-  getBreadcrumbSchema, 
+import {
+  getCollectionSchema,
+  getBreadcrumbSchema,
   getFAQSchema,
-  getItemListSchema 
+  getItemListSchema,
 } from "../components/seo/schemaUtils";
 import { defaultFestiveContent } from "../data/defaultFestiveContent";
+import LuxuryProductCard from "../components/ProductCard";
 import seoCopy from "@shared/seoCopy.json";
 
 export default function FestiveCollection() {
@@ -246,8 +244,18 @@ export default function FestiveCollection() {
 
   const TRUST_ICONS = [Sparkles, ShieldCheck, Award, Truck];
 
+  const getFestiveCraftTag = (product) => {
+    const text = `${product.name || ""} ${product.slug || ""}`.toLowerCase();
+    if (text.includes("sheesh") || text.includes("aaina") || text.includes("mirror")) return "Mirror Work";
+    if (text.includes("zardozi") || text.includes("dabka")) return "Pure Dabka";
+    if (text.includes("velvet") || text.includes("rani") || text.includes("ruby")) return "Royal Velvet";
+    if (text.includes("peela") || text.includes("sitara")) return "Sitara Sparkle";
+    if (text.includes("pearl") || text.includes("nazakat")) return "River Pearls";
+    return "Festive Craft";
+  };
+
   return (
-    <div className="min-h-screen mt-23 bg-[#FAF8F5] text-[#1C1917] transition-colors duration-700 selection:bg-[#C5A059]/20 selection:text-[#1C1917]">
+    <div className="min-h-screen bg-white text-[#1C1917] pt-24 selection:bg-[#C5A059]/20 selection:text-[#1C1917]">
       <SEO
         title={seoCopy.routes["/collection/festive"].title}
         description={seoCopy.routes["/collection/festive"].metaDescription}
@@ -256,104 +264,66 @@ export default function FestiveCollection() {
         schema={collectionSchema}
       />
 
-      {/* --- LUXURY ATELIER HERO (CLEAN, AIRY, EDITORIAL) --- */}
-      <section className="relative w-full pt-8 pb-10 md:pt-12 md:pb-14 px-6 md:px-12 bg-gradient-to-b from-[#FBF8F2] via-[#FAF6ED] to-[#FAF8F5] border-b border-[#EAE0D0]/80">
-        <div className="max-w-5xl mx-auto text-center">
-          {/* Visual Breadcrumb Navigation */}
-          <nav aria-label="Breadcrumb" className="mb-4 flex items-center justify-center gap-2 text-[10px] uppercase tracking-[0.25em] text-[#8B5E3C] font-semibold">
-            <Link to="/" className="hover:text-[#1C1917] transition-colors">Home</Link>
-            <span className="opacity-40">/</span>
-            <Link to="/shop" className="hover:text-[#1C1917] transition-colors">Shop</Link>
-            <span className="opacity-40">/</span>
-            <span className="text-[#1C1917] font-bold">The Festive Edit</span>
-          </nav>
-
-          {/* Eyebrow Pill */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF0DC] border border-[#E4CE9E] text-[#8A5B28] text-[10px] font-bold uppercase tracking-[0.2em] mb-4">
-            <Sparkles className="w-3 h-3 text-[#C5A059]" />
-            <span>{seoCopy.routes["/collection/festive"].badge || "The Festive Edit"}</span>
-          </div>
-
-          {/* Main H1 Title */}
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-[#1C1917] tracking-tight leading-tight mb-4">
-            {seoCopy.routes["/collection/festive"].h1}
-          </h1>
-
-          {/* Concise Lead Paragraph */}
-          <p className="text-sm md:text-base text-gray-600 font-light max-w-2xl mx-auto leading-relaxed mb-5">
-            {hero?.subtitle || "Celebrate India’s joyful weddings, sangeet dances, and festive galas in artisanal luxury. Masterfully hand-embroidered with authentic mirror work, dabka, and zardozi, engineered with our signature bite-free double memory foam cushioning."}
-          </p>
-
-          {/* Expandable Editorial Story Toggle */}
-          <div className="mb-6">
-            <button
-              onClick={() => setIsStoryExpanded(!isStoryExpanded)}
-              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8B5E3C] hover:text-[#1C1917] transition-colors cursor-pointer py-1.5 px-4 rounded-full border border-[#EAE0D0] hover:bg-white bg-white/60 shadow-xs"
-              aria-expanded={isStoryExpanded}
+      {/* --- COMPACT EDITORIAL HEADER --- */}
+      <header className="bg-[#FBF8F2] border-b border-[#EAE0D0] py-6 sm:py-8 px-4 sm:px-6 lg:px-12">
+        <div className="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div>
+            <nav
+              aria-label="Breadcrumb"
+              className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-[#8B5E3C] font-semibold mb-2"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#C5A059]" />
-              <span>{isStoryExpanded ? "Close Atelier Story" : "Read The Atelier Story & Craft"}</span>
-              {isStoryExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
+              <Link to="/" className="hover:text-[#1C1917] transition-colors">Home</Link>
+              <ChevronRight className="w-3 h-3 opacity-50" />
+              <Link to="/shop" className="hover:text-[#1C1917] transition-colors">Shop</Link>
+              <ChevronRight className="w-3 h-3 opacity-50" />
+              <span className="text-[#1C1917] font-bold">The Festive Edit</span>
+            </nav>
 
-            {/* Collapsible Story Card with Visuals */}
-            {isStoryExpanded && (
-              <div className="mt-5 p-6 sm:p-8 rounded-3xl bg-white border border-[#EAE0D0] shadow-sm max-w-4xl mx-auto text-left text-xs sm:text-sm text-gray-700 leading-relaxed font-light animate-fade-in relative overflow-hidden">
-                <button
-                  onClick={() => setIsStoryExpanded(false)}
-                  className="absolute top-4 right-4 text-gray-400 hover:text-black cursor-pointer p-1"
-                  aria-label="Close story"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E4CE9E] text-[#8B5E3C] text-[10px] font-bold uppercase tracking-[0.18em] mb-2.5">
+              <Sparkles className="w-3 h-3 text-[#C5A059]" />
+              <span>{seoCopy.routes["/collection/festive"].badge || "The Festive Edit"}</span>
+            </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                  <div className="md:col-span-8">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#C5A059]"></span>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#C5A059]">
-                        {hero?.storyTitle || "Artisan Heritage & Craft"}
-                      </span>
-                    </div>
-                    <p className="mb-3 text-gray-700">
-                      {hero?.storyParagraph1 || "Celebrate India’s most joyous moments in handcrafted splendor. At Beads & Bloom, our festive jutti collection is born from an obsession with authentic Punjabi karigari and modern orthopedic comfort. Every pair is individually hand-embroidered by master artisans using genuine raw silks, plush micro-velvet, metallic dabka wire, sitara sequins, and authentic sheesha mirror work."}
-                    </p>
-                    <p className="text-gray-700">
-                      {hero?.storyParagraph2 || "Built on 100% genuine vegetable-tanned leather soles with our signature dual-layer memory foam footbed, experience 10+ hours of continuous, bite-free dancing through wedding sangeets, haldi ceremonies, and Diwali galas. Step into all-day celebration luxury designed to keep you shining from dusk till dawn."}
-                    </p>
-                  </div>
-                  <div className="md:col-span-4 rounded-2xl overflow-hidden aspect-[4/3] bg-[#FAF8F5] border border-[#EAE0D0]">
-                    <img
-                      src={hero?.storyImage || "https://ik.imagekit.io/hiteshh12/ecommerce_uploads/IMG_1867_zDyUavPbR.jpeg"}
-                      alt="Artisan Handcrafted Zari & Pearl Detail"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
+            <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl text-[#1C1917] tracking-tight leading-tight">
+              {seoCopy.routes["/collection/festive"].h1}
+            </h1>
+            <p className="text-xs sm:text-sm text-stone-500 font-light mt-1.5 max-w-xl line-clamp-2">
+              {hero?.subtitle || "Hand-embroidered mirror work, dabka & zardozi juttis with double memory foam comfort."}
+            </p>
           </div>
 
-          {/* Minimalist Trust Ribbon */}
-          <div className="flex flex-wrap items-center justify-center gap-y-2 gap-x-5 text-[11px] font-medium text-gray-600 pt-4 border-t border-[#EAE0D0]/60">
-            {trustPoints.map((pointText, idx) => {
-              const IconComp = TRUST_ICONS[idx % TRUST_ICONS.length];
-              return (
-                <div key={idx} className="flex items-center gap-1.5">
-                  <IconComp className="w-3.5 h-3.5 text-[#C5A059]" />
-                  <span>{pointText}</span>
-                  {idx < trustPoints.length - 1 && (
-                    <span className="hidden sm:inline text-gray-300 ml-3.5">•</span>
-                  )}
-                </div>
-              );
-            })}
+          {/* Quick Edit Switcher */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/shop"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-white border border-[#EAE0D0] text-[#1C1917] hover:border-[#1C1917] transition-colors shadow-2xs"
+            >
+              All Juttis
+            </Link>
+            <Link
+              to="/collection/bridal"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-white border border-[#EAE0D0] text-[#1C1917] hover:border-[#8B5E3C] transition-colors shadow-2xs"
+            >
+              <Crown className="w-3 h-3 text-[#C5A059]" /> Bridal
+            </Link>
+            <Link
+              to="/collection/casual"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-white border border-[#EAE0D0] text-[#1C1917] hover:border-[#1C1917] transition-colors shadow-2xs"
+            >
+              <Sun className="w-3 h-3 text-[#8B5E3C]" /> Everyday Chic
+            </Link>
+            <Link
+              to="/sale"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-[#1C1917] text-white hover:bg-[#8B5E3C] transition-colors shadow-2xs"
+            >
+              <Tag className="w-3 h-3 text-[#C5A059]" /> Sale
+            </Link>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* --- STICKY FILTER TOOLBAR (WITH BULLETPROOF NO-SCROLLBAR RULES & CLEAN ICONS) --- */}
-      <div className="sticky top-20 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8D9C0] px-4 md:px-12 py-3 shadow-xs">
+      {/* --- FILTER TOOLBAR (IN-FLOW EDITORIAL BAR) --- */}
+      <div className="bg-[#FAF8F5] border-b border-[#E8D9C0] px-4 md:px-12 py-3.5">
         <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           
           {/* Quick Vibe Filter Chips (Zero Emojis, Pure Lucide Vector Icons) */}
@@ -495,41 +465,103 @@ export default function FestiveCollection() {
             <p className="text-xs uppercase tracking-widest text-gray-500 font-medium">Curating Festive Designs...</p>
           </div>
         ) : fetchError ? (
-          <div className="text-center py-20 max-w-md mx-auto">
+          <div className="text-center py-20 max-w-md mx-auto bg-[#FAF8F5] rounded-3xl border border-[#EAE0D0] px-6">
             <h3 className="text-xl font-serif text-[#1C1917] mb-2">Unable to Load Festive Juttis</h3>
-            <p className="text-xs text-gray-600 mb-5">Please check your connection and try again.</p>
+            <p className="text-xs text-stone-500 mb-5">Please check your connection and try again.</p>
             <button
               onClick={() => setRetryCount((c) => c + 1)}
-              className="px-5 py-2 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#C5A059] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#8B5E3C] transition-colors cursor-pointer"
             >
-              Retry
+              <RotateCcw className="w-3.5 h-3.5" /> Retry
             </button>
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="text-center py-20 max-w-md mx-auto">
-            <div className="w-12 h-12 rounded-full bg-[#FAF0DC] text-[#C5A059] flex items-center justify-center mx-auto mb-3">
+          <div className="text-center py-20 max-w-md mx-auto bg-[#FAF8F5] rounded-3xl border border-[#EAE0D0] px-6">
+            <div className="w-12 h-12 rounded-full bg-white border border-[#EAE0D0] text-[#C5A059] flex items-center justify-center mx-auto mb-3">
               <SlidersHorizontal className="w-5 h-5" />
             </div>
             <h3 className="text-xl font-serif text-[#1C1917] mb-2">No Festive Pairs Found</h3>
-            <p className="text-xs text-gray-600 mb-5">No designs match this filter. Clear filters to explore all pairs.</p>
+            <p className="text-xs text-stone-500 mb-5">No designs match this filter. Clear filters to explore all pairs.</p>
             <button
               onClick={() => setActiveVibe("all")}
-              className="px-5 py-2 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#C5A059] transition-colors cursor-pointer"
+              className="px-6 py-2.5 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#8B5E3C] transition-colors cursor-pointer"
             >
               Reset Filters
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-7 md:gap-y-14">
-            {filteredProducts.map((product) => (
-              <FestiveProductCard 
-                key={product._id} 
-                product={product} 
-                wishlist={wishlistItems} 
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-8 sm:gap-x-6 sm:gap-y-12">
+            {filteredProducts.map((product, idx) => (
+              <LuxuryProductCard
+                key={product._id}
+                product={product}
+                wishlist={wishlistItems}
+                craftLabel={getFestiveCraftTag(product)}
+                isLcp={idx < 4}
               />
             ))}
           </div>
         )}
+
+        {/* --- ATELIER STORY & TRUST RIBBON (BELOW PRODUCT GRID) --- */}
+        <section className="mt-16 pt-12 border-t border-[#EAE0D0]" aria-label="Atelier Heritage & Promises">
+          <div className="flex flex-wrap items-center justify-center gap-y-2.5 gap-x-6 text-xs font-medium text-stone-600 mb-6">
+            {trustPoints.map((pointText, idx) => {
+              const IconComp = TRUST_ICONS[idx % TRUST_ICONS.length];
+              return (
+                <div key={idx} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#EAE0D0]">
+                  <IconComp className="w-3.5 h-3.5 text-[#C5A059]" />
+                  <span>{pointText}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="text-center">
+            <button
+              onClick={() => setIsStoryExpanded(!isStoryExpanded)}
+              className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8B5E3C] hover:text-[#1C1917] transition-colors cursor-pointer py-2 px-5 rounded-full border border-[#EAE0D0] bg-[#FAF8F5] hover:bg-white"
+              aria-expanded={isStoryExpanded}
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#C5A059]" />
+              <span>{isStoryExpanded ? "Close Atelier Story" : "Read The Atelier Story & Craft"}</span>
+              {isStoryExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+
+            {isStoryExpanded && (
+              <div className="mt-5 p-6 sm:p-8 rounded-3xl bg-[#FAF8F5] border border-[#EAE0D0] max-w-4xl mx-auto text-left text-xs sm:text-sm text-stone-700 leading-relaxed font-light animate-fade-in relative overflow-hidden">
+                <button
+                  onClick={() => setIsStoryExpanded(false)}
+                  className="absolute top-4 right-4 text-stone-400 hover:text-black cursor-pointer p-1"
+                  aria-label="Close story"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                  <div className="md:col-span-8">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#C5A059] block mb-2">
+                      {hero?.storyTitle || "Artisan Heritage & Craft"}
+                    </span>
+                    <p className="mb-3 text-stone-700">
+                      {hero?.storyParagraph1 || "Celebrate India’s most joyous moments in handcrafted splendor. At Beads & Bloom, our festive jutti collection is born from an obsession with authentic Punjabi karigari and modern orthopedic comfort."}
+                    </p>
+                    <p className="text-stone-700">
+                      {hero?.storyParagraph2 || "Built on 100% genuine vegetable-tanned leather soles with our signature dual-layer memory foam footbed, experience 10+ hours of continuous, bite-free dancing through wedding sangeets, haldi ceremonies, and Diwali galas."}
+                    </p>
+                  </div>
+                  <div className="md:col-span-4 rounded-2xl overflow-hidden aspect-[4/3] bg-white border border-[#EAE0D0]">
+                    <img
+                      src={hero?.storyImage || "https://ik.imagekit.io/hiteshh12/ecommerce_uploads/IMG_1867_zDyUavPbR.jpeg"}
+                      alt="Artisan Handcrafted Zari & Pearl Detail"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
 
         {/* --- OCCASION STYLING STUDIO (NO UGLY SCROLLBAR + RICH VISUAL LOOKBOOK) --- */}
         <section className="mt-20 pt-14 border-t border-[#E8D9C0]" aria-label="Festive Styling Studio">
@@ -891,129 +923,6 @@ export default function FestiveCollection() {
           </div>
         </section>
       </main>
-    </div>
-  );
-}
-
-// --- LUXURY FESTIVE PRODUCT CARD ---
-function FestiveProductCard({ product, wishlist }) {
-  const dispatch = useDispatch();
-  const { userInfo } = useSelector((state) => state.auth);
-  
-  const isWishlisted = Array.isArray(wishlist) && wishlist.some((item) => item._id === product._id);
-  const isOutOfStock = product.totalStock === 0;
-
-  const optimizedMain = getOptimizedImage(product.image, 600);
-  const optimizedHover = product.images?.[1] ? getOptimizedImage(product.images[1], 600) : optimizedMain;
-  
-  // Calculate discount percentage if original price exists
-  const discountPercent = product.originalPrice && product.originalPrice > product.price
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-    : 0;
-
-  // Determine craftsmanship badge based on name/slug
-  const craftTag = useMemo(() => {
-    const text = `${product.name} ${product.slug}`.toLowerCase();
-    if (text.includes("sheesh") || text.includes("aaina") || text.includes("mirror")) return "Mirror Work";
-    if (text.includes("zardozi") || text.includes("dabka")) return "Pure Dabka";
-    if (text.includes("velvet") || text.includes("rani") || text.includes("ruby")) return "Royal Velvet";
-    if (text.includes("peela") || text.includes("sitara")) return "Sitara Sparkle";
-    if (text.includes("pearl") || text.includes("nazakat")) return "River Pearls";
-    return "Handcrafted";
-  }, [product.name, product.slug]);
-
-  const handleWishlist = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (userInfo) {
-      dispatch(toggleWishlistAPI(product)).unwrap().then(() => toast.success(isWishlisted ? "Removed" : "Saved"));
-    } else {
-      dispatch(toggleWishlistLocal(product));
-      toast.success(isWishlisted ? "Removed" : "Saved");
-    }
-  };
-
-  return (
-    <div className="group relative flex flex-col cursor-pointer animate-fade-in">
-      <Link to={`/product/${product.slug}`} className="block relative mb-2.5">
-        {/* IMAGE CONTAINER */}
-        <div className="relative aspect-[3/4] bg-[#F2EDE4] overflow-hidden rounded-2xl border border-[#EFE8DD] shadow-xs group-hover:shadow-md transition-shadow duration-500">
-          <img 
-            src={optimizedMain} 
-            alt={product.name} 
-            loading="lazy"
-            className={`absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isOutOfStock ? "grayscale opacity-80" : "group-hover:scale-105"
-            } ${optimizedHover !== optimizedMain ? "group-hover:opacity-0" : ""}`} 
-          />
-          
-          {optimizedHover !== optimizedMain && !isOutOfStock && (
-            <img 
-              src={optimizedHover} 
-              alt={product.name} 
-              loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-0 group-hover:opacity-100 group-hover:scale-105" 
-            />
-          )}
-
-          {/* Floating Craftsmanship Badge */}
-          <div className="absolute top-2.5 left-2.5 z-20">
-            <span className="px-2 py-0.5 rounded-md bg-white/90 backdrop-blur-md text-[9px] font-bold uppercase tracking-wider text-[#1C1917] border border-[#E8D9C0] shadow-xs">
-              {craftTag}
-            </span>
-          </div>
-
-          {/* Floating Wishlist Button */}
-          <button 
-            onClick={handleWishlist}
-            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-            className="absolute top-2.5 right-2.5 z-20 w-7 h-7 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center shadow-xs opacity-90 sm:opacity-0 sm:translate-y-1 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 hover:bg-[#1C1917] group/btn"
-          >
-            <Heart className={`w-3.5 h-3.5 transition-colors ${isWishlisted ? "fill-red-500 text-red-500" : "text-[#1C1917] group-hover/btn:text-white"}`} />
-          </button>
-
-          {/* Comfort Indicator Pill */}
-          <div className="absolute bottom-2.5 left-2.5 right-2.5 z-20 opacity-0 translate-y-1 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 hidden sm:block">
-            <div className="px-2 py-0.5 rounded-md bg-[#1C1917]/85 backdrop-blur-md text-white text-[9px] font-semibold text-center tracking-wider">
-              Double Memory Foam • Leather Sole
-            </div>
-          </div>
-
-          {/* Sold Out Overlay */}
-          {isOutOfStock && (
-            <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center">
-              <div className="bg-[#1C1917] text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-md">
-                Sold Out
-              </div>
-            </div>
-          )}
-        </div>
-      </Link>
-
-      {/* TYPOGRAPHY & PRICING */}
-      <div className="text-center px-1">
-        <Link to={`/product/${product.slug}`} className="block">
-          <h3 className="font-serif text-sm sm:text-base text-[#1C1917] mb-1 transition-colors duration-300 group-hover:text-[#C5A059] line-clamp-1">
-            {product.name}
-          </h3>
-          
-          <div className="flex items-center justify-center gap-2 flex-wrap">
-            <span className="font-semibold text-sm text-[#1C1917]">
-              ₹{product.price.toLocaleString()}
-            </span>
-            {product.originalPrice > product.price && (
-              <>
-                <span className="text-xs text-gray-400 line-through font-light">
-                  ₹{product.originalPrice.toLocaleString()}
-                </span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                  {discountPercent}% OFF
-                </span>
-              </>
-            )}
-          </div>
-        </Link>
-      </div>
     </div>
   );
 }

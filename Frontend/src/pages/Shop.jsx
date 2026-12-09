@@ -1,25 +1,25 @@
 import { useEffect, useState, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  Filter,
   X,
   ChevronDown,
-  Heart,
-  Loader2,
-  Plus,
+  ChevronRight,
   SlidersHorizontal,
-  Check
+  Check,
+  Sparkles,
+  Crown,
+  Sun,
+  Tag,
+  RotateCcw,
 } from "lucide-react";
-import { getOptimizedImage } from "../util/imageUtils";
-import { toast } from "react-hot-toast";
 
 // REDUX IMPORTS
 import { useDispatch, useSelector } from "react-redux";
 import { fetchProducts } from "../redux/productSlice";
-import { toggleWishlistAPI, toggleWishlistLocal } from "../redux/wishlistSlice";
 import SEO from "../components/seo/SEO";
 import seoCopy from "@shared/seoCopy.json";
 import { getCollectionSchema, getBreadcrumbSchema } from "../components/seo/schemaUtils";
+import LuxuryProductCard from "../components/ProductCard";
 
 export default function Shop() {
   const dispatch = useDispatch();
@@ -31,7 +31,7 @@ export default function Shop() {
   const urlCategory = searchParams.get("category") || "";
 
   // Redux State
-  const { items: reduxProducts, loading, error, pages, total } = useSelector((state) => state.products);
+  const { items: reduxProducts, loading, error, total } = useSelector((state) => state.products);
   const { items: wishlistItems } = useSelector((state) => state.wishlist);
 
   // Local State
@@ -44,7 +44,6 @@ export default function Shop() {
     priceRange: null,
   });
 
-  // --- FETCH ALL PRODUCTS (Chunked safely in productSlice) ---
   useEffect(() => {
     const activeCategories =
       filters.category.length > 0
@@ -68,6 +67,8 @@ export default function Shop() {
   }, [dispatch, filters, sortOption, isNewArrival, keyword, urlCategory, retryCount]);
 
   const allProducts = reduxProducts || [];
+  const activeFilterCount =
+    filters.category.length + filters.size.length + (filters.priceRange ? 1 : 0);
 
   const toggleFilter = (type, value) => {
     setFilters((prev) => {
@@ -96,35 +97,36 @@ export default function Shop() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-red-500 font-medium">Error loading products.</p>
+      <div className="min-h-[75vh] bg-[#FAF8F5] flex flex-col items-center justify-center gap-4 px-6 text-center pt-24">
+        <p className="text-lg font-serif text-[#1C1917]">Unable to load products right now.</p>
+        <p className="text-xs text-stone-500 max-w-sm">Please check your connection and try again.</p>
         <button
           onClick={() => setRetryCount((c) => c + 1)}
-          className="px-5 py-2 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-widest hover:bg-[#8B5E3C] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-widest hover:bg-[#8B5E3C] transition-colors cursor-pointer"
         >
-          Retry
+          <RotateCcw className="w-3.5 h-3.5" /> Retry
         </button>
       </div>
     );
   }
 
   const shopSchema = {
-    '@context': 'https://schema.org',
-    '@graph': [
+    "@context": "https://schema.org",
+    "@graph": [
       getCollectionSchema(
-        'The Collection — Handcrafted Juttis',
-        'Explore our handcrafted collection of premium footwear designed for elegance and all-day comfort.',
-        '/shop'
+        "The Collection — Handcrafted Juttis",
+        "Explore our handcrafted collection of premium footwear designed for elegance and all-day comfort.",
+        "/shop"
       ),
       getBreadcrumbSchema([
-        { name: 'Home', url: '/' },
-        { name: 'Shop', url: '/shop' }
-      ])
-    ]
+        { name: "Home", url: "/" },
+        { name: "Shop", url: "/shop" },
+      ]),
+    ],
   };
 
   return (
-    <div className="bg-white min-h-screen pt-20" ref={topRef}>
+    <div className="bg-white min-h-screen pt-24" ref={topRef}>
       <SEO
         title={seoCopy.routes["/shop"].title}
         description={seoCopy.routes["/shop"].metaDescription}
@@ -133,90 +135,152 @@ export default function Shop() {
         schema={shopSchema}
       />
 
-      {/* HEADER HERO - Clean & Minimal */}
-      <div className="bg-[#fffdf9] py-16 px-6 text-center relative overflow-hidden">
-        <div className="max-w-2xl mx-auto animate-fade-up">
-          <span className="text-[#8B5E3C] text-[10px] md:text-xs font-bold uppercase tracking-[0.3em] mb-4 block">Handcrafted Luxury</span>
-          <h1 className="text-4xl md:text-6xl font-serif text-[#1C1917] mb-3">{seoCopy.routes["/shop"].h1}</h1>
-          <p className="text-sm text-gray-500 font-light max-w-lg mx-auto mb-6">
-            Artisanal Punjabi juttis and ethnic footwear crafted with double-cushioned comfort, genuine leather soles, and heirloom embroidery.
-          </p>
-          {/* Quick Category Navigation Hubs */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
+      {/* COMPACT EDITORIAL HEADER */}
+      <header className="bg-[#FAF8F5] border-b border-[#EAE0D0] py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div>
+            <nav
+              aria-label="Breadcrumb"
+              className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-[#8B5E3C] font-semibold mb-2"
+            >
+              <Link to="/" className="hover:text-[#1C1917] transition-colors">Home</Link>
+              <ChevronRight className="w-3 h-3 opacity-50" />
+              <span className="text-[#1C1917] font-bold">The Collection</span>
+            </nav>
+
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif text-[#1C1917] tracking-tight leading-tight">
+              {keyword ? `Search: "${keyword}"` : seoCopy.routes["/shop"].h1}
+            </h1>
+            <p className="text-xs sm:text-sm text-stone-500 font-light mt-1.5 max-w-xl">
+              Handcrafted Punjabi juttis with genuine leather soles and double-cushioned comfort.
+            </p>
+          </div>
+
+          {/* Quick Collection Switcher */}
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/collection/bridal"
-              className="px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white border border-[#E7E5E4] text-[#8B5E3C] hover:bg-[#8B5E3C] hover:text-white transition-all shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-white border border-[#EAE0D0] text-[#1C1917] hover:border-[#8B5E3C] hover:text-[#8B5E3C] transition-colors shadow-2xs"
             >
-              Bridal Juttis (14)
+              <Crown className="w-3 h-3 text-[#C5A059]" /> Bridal
             </Link>
             <Link
               to="/collection/festive"
-              className="px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white border border-[#E7E5E4] text-[#C5A059] hover:bg-[#C5A059] hover:text-white transition-all shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-white border border-[#EAE0D0] text-[#1C1917] hover:border-[#C5A059] hover:text-[#8B5E3C] transition-colors shadow-2xs"
             >
-              Festive Edit (22)
+              <Sparkles className="w-3 h-3 text-[#C5A059]" /> Festive
             </Link>
             <Link
               to="/collection/casual"
-              className="px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white border border-[#E7E5E4] text-[#1C1917] hover:bg-[#1C1917] hover:text-white transition-all shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-white border border-[#EAE0D0] text-[#1C1917] hover:border-[#1C1917] transition-colors shadow-2xs"
             >
-              Everyday Chic (8)
+              <Sun className="w-3 h-3 text-[#8B5E3C]" /> Everyday Chic
             </Link>
             <Link
               to="/sale"
-              className="px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white border border-[#FF2865]/30 text-[#FF2865] hover:bg-[#FF2865] hover:text-white transition-all shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-semibold bg-[#1C1917] text-white hover:bg-[#8B5E3C] transition-colors shadow-2xs"
             >
-              Archive Sale
+              <Tag className="w-3 h-3 text-[#C5A059]" /> Archive Sale
             </Link>
           </div>
-          <div className="w-16 h-[1px] bg-[#1C1917] mx-auto opacity-20"></div>
         </div>
-      </div>
+      </header>
 
-      {/* STICKY TOOLBAR - More subtle shadow */}
-      <div className="sticky top-20 z-30 bg-white/90 backdrop-blur-md border-b border-gray-50 px-6 py-4 flex justify-between items-center transition-all duration-500">
-
-        <button
-          onClick={() => setIsMobileFilterOpen(true)}
-          className="lg:hidden flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-[#1C1917] hover:text-[#8B5E3C] transition-colors"
-        >
-          <SlidersHorizontal className="w-3 h-3" /> Filters
-        </button>
-
-        <span className="hidden lg:block text-[10px] font-bold uppercase tracking-widest text-gray-400">
-          {total} Styles Found
-        </span>
-
-        <div className="flex items-center gap-3 group cursor-pointer">
-          <span className="text-[10px] uppercase font-bold text-gray-400 group-hover:text-[#1C1917] transition-colors hidden md:inline">Sort by</span>
-          <div className="relative">
-            <select
-              value={sortOption}
-              onChange={handleSortChange}
-              className="appearance-none bg-transparent text-[10px] font-bold uppercase tracking-widest text-[#1C1917] pr-5 cursor-pointer outline-none"
+      {/* TOOLBAR */}
+      <div className="border-b border-[#EAE0D0]/80 bg-white">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsMobileFilterOpen(true)}
+              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#EAE0D0] bg-[#FAF8F5] text-[10px] font-bold uppercase tracking-widest text-[#1C1917] hover:border-[#1C1917] transition-colors cursor-pointer"
             >
-              <option value="newest">New Arrivals</option>
-              <option value="price-low">Price: Low to High</option>
-              <option value="price-high">Price: High to Low</option>
-            </select>
-            <ChevronDown className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 pointer-events-none text-gray-300 group-hover:text-[#1C1917] transition-colors" />
+              <SlidersHorizontal className="w-3 h-3 text-[#8B5E3C]" /> Filters
+              {activeFilterCount > 0 && (
+                <span className="w-4 h-4 rounded-full bg-[#1C1917] text-white text-[9px] flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">
+              {loading && allProducts.length === 0 ? "Loading..." : `${total} Styles`}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-stone-400 hidden sm:inline">Sort by</span>
+            <div className="relative">
+              <select
+                value={sortOption}
+                onChange={handleSortChange}
+                className="appearance-none bg-[#FAF8F5] border border-[#EAE0D0] hover:border-[#1C1917] rounded-full py-1.5 pl-3.5 pr-8 text-[10px] font-bold uppercase tracking-widest text-[#1C1917] cursor-pointer outline-none transition-colors"
+              >
+                <option value="newest">New Arrivals</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3 h-3 pointer-events-none text-stone-500" />
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-[1600px] mx-auto px-4 md:px-8 py-8 flex gap-12 items-start">
-
-        {/* SIDEBAR FILTERS (Desktop) */}
-        <aside className="hidden lg:block w-64 sticky top-44 space-y-12 h-[calc(100vh-180px)] overflow-y-auto scrollbar-hide pr-6">
+      {/* MAIN BODY: SIDEBAR + PRODUCT GRID */}
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex gap-8 xl:gap-12 items-start">
+        {/* DESKTOP SIDEBAR FILTERS */}
+        <aside className="hidden lg:block w-60 shrink-0 sticky top-24 bg-[#FAF8F5] border border-[#EAE0D0] rounded-2xl p-5 max-h-[calc(100vh-115px)] overflow-y-auto scrollbar-hide">
           <FilterContent filters={filters} toggleFilter={toggleFilter} clearFilters={clearFilters} />
         </aside>
 
-        {/* MAIN CONTENT */}
-        <div className="flex-1 min-h-[60vh]">
+        {/* PRODUCT GRID AREA */}
+        <div className="flex-1 min-w-0 min-h-[60vh]">
+          {/* Active Filter Pills */}
+          {(activeFilterCount > 0 || isNewArrival || keyword || urlCategory) && (
+            <div className="flex flex-wrap items-center gap-2 mb-6">
+              {filters.category.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => toggleFilter("category", cat)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#EAE0D0] text-[11px] font-medium text-[#1C1917] hover:border-[#1C1917] cursor-pointer"
+                >
+                  {cat} <X className="w-3 h-3 text-stone-400" />
+                </button>
+              ))}
+              {filters.size.map((sz) => (
+                <button
+                  key={sz}
+                  onClick={() => toggleFilter("size", sz)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#EAE0D0] text-[11px] font-medium text-[#1C1917] hover:border-[#1C1917] cursor-pointer"
+                >
+                  EU {sz} <X className="w-3 h-3 text-stone-400" />
+                </button>
+              ))}
+              {filters.priceRange && (
+                <button
+                  onClick={() => toggleFilter("priceRange", filters.priceRange)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#EAE0D0] text-[11px] font-medium text-[#1C1917] hover:border-[#1C1917] cursor-pointer"
+                >
+                  {filters.priceRange} <X className="w-3 h-3 text-stone-400" />
+                </button>
+              )}
+              <button
+                onClick={clearFilters}
+                className="text-[11px] font-bold uppercase tracking-wider text-[#8B5E3C] hover:text-[#1C1917] ml-1 cursor-pointer"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
 
-          {/* PRODUCT GRID - All 34 Products in Gallery Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-16">
-            {allProducts.map((product) => (
-              <ProductCard key={product._id} product={product} wishlist={wishlistItems} />
+          {/* PRODUCT GRID */}
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-3.5 gap-y-8 sm:gap-x-6 sm:gap-y-11">
+            {allProducts.map((product, idx) => (
+              <LuxuryProductCard
+                key={product._id}
+                product={product}
+                wishlist={wishlistItems}
+                isLcp={idx < 4}
+              />
             ))}
 
             {loading && allProducts.length === 0 && [...Array(8)].map((_, i) => <ProductSkeleton key={i} />)}
@@ -224,10 +288,13 @@ export default function Shop() {
 
           {/* EMPTY STATE */}
           {!loading && allProducts.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-32 text-center opacity-0 animate-fade-in forwards" style={{ animationDelay: '0.2s' }}>
+            <div className="flex flex-col items-center justify-center py-24 text-center bg-[#FAF8F5] rounded-3xl border border-[#EAE0D0] mt-4">
               <h3 className="text-2xl font-serif text-[#1C1917] mb-2">No matches found</h3>
-              <p className="text-gray-400 text-sm mb-6 font-light">Try adjusting your filters.</p>
-              <button onClick={clearFilters} className="text-[#1C1917] border-b border-[#1C1917] pb-1 hover:text-[#8B5E3C] hover:border-[#8B5E3C] transition-all text-sm">
+              <p className="text-stone-500 text-sm mb-6 font-light">Try adjusting or clearing your active filters.</p>
+              <button
+                onClick={clearFilters}
+                className="px-6 py-2.5 rounded-full bg-[#1C1917] text-white text-xs font-bold uppercase tracking-widest hover:bg-[#8B5E3C] transition-colors cursor-pointer"
+              >
                 Clear all filters
               </button>
             </div>
@@ -235,11 +302,13 @@ export default function Shop() {
 
           {/* CATALOG FOOTER */}
           {!loading && allProducts.length > 0 && (
-            <div className="text-center mt-20 mb-12">
-              <div className="flex items-center justify-center gap-4 opacity-40">
-                <div className="h-[1px] w-16 bg-gray-900"></div>
-                <span className="text-[10px] uppercase tracking-[0.3em] font-serif italic text-gray-700">All {allProducts.length} Artisanal Styles Displayed</span>
-                <div className="h-[1px] w-16 bg-gray-900"></div>
+            <div className="text-center mt-16 mb-8">
+              <div className="flex items-center justify-center gap-4 opacity-45">
+                <div className="h-[1px] w-14 bg-[#8B5E3C]" />
+                <span className="text-[10px] uppercase tracking-[0.28em] font-serif italic text-stone-600">
+                  Showing All {allProducts.length} Handcrafted Styles
+                </span>
+                <div className="h-[1px] w-14 bg-[#8B5E3C]" />
               </div>
             </div>
           )}
@@ -249,180 +318,145 @@ export default function Shop() {
       {/* MOBILE FILTER DRAWER */}
       <div className={`fixed inset-0 z-50 flex lg:hidden ${isMobileFilterOpen ? "pointer-events-auto" : "pointer-events-none"}`}>
         <div
-          className={`absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${isMobileFilterOpen ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity duration-500 ${
+            isMobileFilterOpen ? "opacity-100" : "opacity-0"
+          }`}
           onClick={() => setIsMobileFilterOpen(false)}
         />
-        <div className={`relative bg-white w-[90%] max-w-sm h-full shadow-2xl transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${isMobileFilterOpen ? "translate-x-0" : "-translate-x-full"}`}>
-          <div className="p-8 border-b border-gray-50 flex justify-between items-center">
-            <h2 className="font-serif text-2xl text-[#1C1917]">Refine</h2>
-            <button onClick={() => setIsMobileFilterOpen(false)} className="opacity-50 hover:opacity-100 transition-opacity"><X className="w-6 h-6" /></button>
+        <div
+          className={`relative bg-[#FAF8F5] w-[88%] max-w-sm h-full shadow-2xl transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isMobileFilterOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div className="px-6 py-5 border-b border-[#EAE0D0] bg-white flex justify-between items-center">
+            <h2 className="font-serif text-xl text-[#1C1917]">Refine Selection</h2>
+            <button
+              onClick={() => setIsMobileFilterOpen(false)}
+              className="p-1.5 rounded-full hover:bg-stone-100 text-stone-500 cursor-pointer"
+              aria-label="Close filters"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <div className="flex-1 overflow-y-auto p-8 space-y-12 h-[calc(100%-90px)]">
+          <div className="flex-1 overflow-y-auto p-6 h-[calc(100%-136px)]">
             <FilterContent filters={filters} toggleFilter={toggleFilter} clearFilters={clearFilters} />
           </div>
-          <div className="absolute bottom-0 left-0 w-full p-6 bg-white border-t border-gray-50">
-            <button onClick={() => setIsMobileFilterOpen(false)} className="w-full bg-[#1C1917] text-white py-4 rounded-xl font-bold uppercase tracking-widest text-xs">View Results</button>
+          <div className="absolute bottom-0 left-0 w-full p-4 bg-white border-t border-[#EAE0D0]">
+            <button
+              onClick={() => setIsMobileFilterOpen(false)}
+              className="w-full bg-[#1C1917] text-white py-3.5 rounded-full font-bold uppercase tracking-widest text-xs hover:bg-[#8B5E3C] transition-colors cursor-pointer"
+            >
+              View {total} Results
+            </button>
           </div>
         </div>
       </div>
     </div>
   );
 }
-
-// --- COMPONENTS ---
 
 function FilterContent({ filters, toggleFilter, clearFilters }) {
   const categories = ["Bridal", "Festive", "Everyday", "Limited Edition", "Office", "Party", "Casual"];
   const prices = [
-    { label: "Under ₹2.5k", value: "under-2500" },
-    { label: "₹2.5k - ₹5k", value: "2500-5000" },
-    { label: "Above ₹5k", value: "above-5000" }
+    { label: "Under ₹2,500", value: "under-2500" },
+    { label: "₹2,500 – ₹5,000", value: "2500-5000" },
+    { label: "Above ₹5,000", value: "above-5000" },
   ];
   const sizes = [36, 37, 38, 39, 40, 41];
 
   return (
-    <div className="animate-fade-in space-y-10">
-      {/* Category - Clean Lists */}
+    <div className="space-y-8">
+      {/* Category */}
       <div>
-        <h3 className="font-serif text-lg text-[#1C1917] mb-4">Category</h3>
-        <div className="space-y-3">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => toggleFilter("category", cat)}
-              className={`flex items-center gap-3 w-full text-left transition-all duration-300 group`}
-            >
-              <div className={`w-3 h-3 rounded-full border border-gray-300 flex items-center justify-center transition-all ${filters.category.includes(cat) ? "bg-[#1C1917] border-[#1C1917]" : "group-hover:border-[#1C1917]"}`}>
-                {filters.category.includes(cat) && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
-              </div>
-              <span className={`text-sm ${filters.category.includes(cat) ? "text-[#1C1917] font-medium" : "text-gray-500 group-hover:text-[#1C1917]"}`}>{cat}</span>
-            </button>
-          ))}
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8B5E3C] mb-3.5">Category</h3>
+        <div className="space-y-2.5">
+          {categories.map((cat) => {
+            const active = filters.category.includes(cat);
+            return (
+              <button
+                key={cat}
+                onClick={() => toggleFilter("category", cat)}
+                className="flex items-center gap-2.5 w-full text-left group cursor-pointer"
+              >
+                <span
+                  className={`w-4 h-4 rounded-md border flex items-center justify-center transition-colors ${
+                    active
+                      ? "bg-[#1C1917] border-[#1C1917] text-white"
+                      : "bg-white border-[#D6CEC2] group-hover:border-[#1C1917]"
+                  }`}
+                >
+                  {active && <Check className="w-2.5 h-2.5" />}
+                </span>
+                <span className={`text-xs sm:text-sm ${active ? "text-[#1C1917] font-semibold" : "text-stone-600 group-hover:text-[#1C1917]"}`}>
+                  {cat}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Price */}
-      <div>
-        <h3 className="font-serif text-lg text-[#1C1917] mb-4">Price</h3>
-        <div className="space-y-3">
-          {prices.map((p) => (
-            <button key={p.value} onClick={() => toggleFilter("priceRange", p.value)} className="flex items-center gap-3 w-full text-left group">
-              <div className={`w-3 h-3 rounded-full border border-gray-300 flex items-center justify-center transition-all ${filters.priceRange === p.value ? "bg-[#1C1917] border-[#1C1917]" : "group-hover:border-[#1C1917]"}`}>
-                {filters.priceRange === p.value && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
-              </div>
-              <span className={`text-sm ${filters.priceRange === p.value ? "text-[#1C1917] font-medium" : "text-gray-500 group-hover:text-[#1C1917]"}`}>{p.label}</span>
-            </button>
-          ))}
+      <div className="pt-6 border-t border-[#EAE0D0]">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8B5E3C] mb-3.5">Price</h3>
+        <div className="space-y-2.5">
+          {prices.map((p) => {
+            const active = filters.priceRange === p.value;
+            return (
+              <button
+                key={p.value}
+                onClick={() => toggleFilter("priceRange", p.value)}
+                className="flex items-center gap-2.5 w-full text-left group cursor-pointer"
+              >
+                <span
+                  className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
+                    active
+                      ? "bg-[#1C1917] border-[#1C1917] text-white"
+                      : "bg-white border-[#D6CEC2] group-hover:border-[#1C1917]"
+                  }`}
+                >
+                  {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                </span>
+                <span className={`text-xs sm:text-sm ${active ? "text-[#1C1917] font-semibold" : "text-stone-600 group-hover:text-[#1C1917]"}`}>
+                  {p.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Size - Minimal Boxes */}
-      <div>
-        <h3 className="font-serif text-lg text-[#1C1917] mb-4">Size (EU)</h3>
-        <div className="grid grid-cols-4 gap-2">
-          {sizes.map((size) => (
-            <button
-              key={size}
-              onClick={() => toggleFilter("size", size)}
-              className={`h-10 w-full flex items-center justify-center text-xs rounded-md border transition-all duration-300 ${filters.size.includes(size) ? "bg-[#1C1917] text-white border-[#1C1917]" : "bg-transparent text-gray-500 border-gray-200 hover:border-[#1C1917] hover:text-[#1C1917]"}`}
-            >
-              {size}
-            </button>
-          ))}
+      {/* Size */}
+      <div className="pt-6 border-t border-[#EAE0D0]">
+        <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8B5E3C] mb-3.5">Size (EU)</h3>
+        <div className="grid grid-cols-3 gap-2">
+          {sizes.map((size) => {
+            const active = filters.size.includes(size);
+            return (
+              <button
+                key={size}
+                onClick={() => toggleFilter("size", size)}
+                className={`h-9 w-full flex items-center justify-center text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#1C1917] text-white border-[#1C1917]"
+                    : "bg-white text-stone-600 border-[#EAE0D0] hover:border-[#1C1917] hover:text-[#1C1917]"
+                }`}
+              >
+                {size}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {(filters.category.length > 0 || filters.size.length > 0 || filters.priceRange) && (
-        <button onClick={clearFilters} className="text-xs font-bold text-[#1C1917] uppercase tracking-widest border-b border-gray-200 pb-1 hover:border-[#1C1917] transition-all">Clear All</button>
+        <button
+          onClick={clearFilters}
+          className="w-full py-2.5 rounded-full border border-[#1C1917] text-[10px] font-bold text-[#1C1917] uppercase tracking-widest hover:bg-[#1C1917] hover:text-white transition-colors cursor-pointer"
+        >
+          Clear All Filters
+        </button>
       )}
-    </div>
-  );
-}
-
-function ProductCard({ product, wishlist }) {
-  const dispatch = useDispatch();
-  const { userInfo } = useSelector((state) => state.auth);
-
-  const isWishlisted = Array.isArray(wishlist) && wishlist.some((item) => item._id === product._id);
-  const isOutOfStock = product.totalStock === 0;
-
-  const optimizedMain = getOptimizedImage(product.image, 600);
-  const optimizedHover = product.images?.[1] ? getOptimizedImage(product.images[1], 600) : optimizedMain;
-  const hasDiscount = product.originalPrice > product.price;
-
-  const handleWishlist = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (userInfo) {
-      dispatch(toggleWishlistAPI(product)).unwrap().then(() => toast.success(isWishlisted ? "Removed" : "Saved"));
-    } else {
-      dispatch(toggleWishlistLocal(product));
-      toast.success(isWishlisted ? "Removed" : "Saved");
-    }
-  };
-
-  return (
-    <div className="group relative flex flex-col cursor-pointer">
-      <Link to={`/product/${product.slug}`} className="block relative mb-4">
-
-        {/* IMAGE CONTAINER - Updated for Smoothness & Rounded Corners */}
-        <div className="relative aspect-[3/4] bg-[#f8f8f8] overflow-hidden rounded-xl">
-
-          {/* Main Image */}
-          <img
-            src={optimizedMain}
-            alt={product.name}
-            loading="lazy"
-            decoding="async"
-            className={`absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOutOfStock ? "grayscale opacity-80" : "group-hover:scale-105"} ${optimizedHover !== optimizedMain ? "group-hover:opacity-0" : ""}`}
-          />
-
-          {/* Hover Image (Crossfade) */}
-          {optimizedHover !== optimizedMain && !isOutOfStock && (
-            <img
-              src={optimizedHover}
-              alt={product.name}
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-0 group-hover:opacity-100 group-hover:scale-105"
-            />
-          )}
-
-          {/* Floating Wishlist - Appears on Hover */}
-          <button
-            onClick={handleWishlist}
-            className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center shadow-sm opacity-0 translate-y-2 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 ease-out hover:bg-[#1C1917] group/btn"
-          >
-            <Heart className={`w-3.5 h-3.5 transition-colors ${isWishlisted ? "fill-red-500 text-red-500" : "text-[#1C1917] group-hover/btn:text-white"}`} />
-          </button>
-
-          {/* Sold Out Overlay */}
-          {isOutOfStock && (
-            <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] flex items-center justify-center">
-              <div className="bg-[#1C1917] text-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest rounded-md">Sold Out</div>
-            </div>
-          )}
-        </div>
-      </Link>
-
-      {/* PRODUCT INFO - Minimal & Clean */}
-      <div className="text-center">
-        <Link to={`/product/${product.slug}`} className="block">
-          <h3 className="font-serif text-base text-[#1C1917] mb-1.5 group-hover:text-[#8B5E3C] transition-colors duration-300">{product.name}</h3>
-
-          <div className="flex items-center justify-center gap-3">
-            <span className="font-medium text-sm text-[#1C1917]">₹{product.price.toLocaleString()}</span>
-            {hasDiscount && (
-              <span className="text-xs text-gray-400 line-through font-light">₹{product.originalPrice.toLocaleString()}</span>
-            )}
-          </div>
-        </Link>
-
-        {/* Subtle Tags */}
-        <div className="flex gap-2 mt-2 justify-center min-h-[20px]">
-          {product.isNewArrival && <span className="text-[9px] font-bold uppercase tracking-wider text-[#8B5E3C]">New Arrival</span>}
-        </div>
-      </div>
     </div>
   );
 }
@@ -430,9 +464,10 @@ function ProductCard({ product, wishlist }) {
 function ProductSkeleton() {
   return (
     <div className="animate-pulse">
-      <div className="aspect-[3/4] bg-gray-100 mb-4 rounded-xl"></div>
-      <div className="h-4 bg-gray-100 w-2/3 mx-auto mb-2 rounded-md"></div>
-      <div className="h-3 bg-gray-100 w-1/3 mx-auto rounded-md"></div>
+      <div className="aspect-[3/4] bg-[#F2ECE1] mb-3 rounded-2xl" />
+      <div className="h-3 bg-[#F2ECE1] w-1/3 mb-2 rounded" />
+      <div className="h-4 bg-[#F2ECE1] w-3/4 mb-1.5 rounded" />
+      <div className="h-3 bg-[#F2ECE1] w-1/4 rounded" />
     </div>
-  )
+  );
 }
