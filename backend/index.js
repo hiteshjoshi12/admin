@@ -54,7 +54,15 @@ app.use((req, res, next) => {
 });
 
 // Middleware
-app.use(compression());
+app.use(compression({
+  filter: (req, res) => {
+    // Let LiteSpeed/proxy handle API compression cleanly to avoid ERR_CONTENT_DECODING_FAILED
+    if (req.path.startsWith('/api')) {
+      return false;
+    }
+    return compression.filter(req, res);
+  }
+}));
 enableCors(app);
 app.use(express.json({
   verify: (req, res, buf) => {

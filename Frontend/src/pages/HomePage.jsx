@@ -53,16 +53,29 @@ const HomePage = () => {
       {/* 1. Cinematic Hero Showcase */}
       <Hero />
 
-      {/* 2. Brand Intro Section */}
-      <section className="max-w-4xl mx-auto px-6 py-10 md:py-14 text-center">
-        <h2 className="text-xs md:text-sm font-bold uppercase tracking-[0.25em] text-[#8B5E3C] mb-3">Handcrafted Punjabi Juttis &amp; Bridal Mojaris</h2>
-        <p className="text-sm md:text-base text-gray-700 font-serif leading-relaxed">
-          Beads &amp; Bloom crafts luxury handcrafted Punjabi juttis and bridal mojaris, embroidered by master artisans with pure leather soles and double-padded cushioning. Designed for modern weddings, festive occasions, and everyday elegance. Enjoy Cash on Delivery (COD) across India and express worldwide shipping for trousseaus across the globe.
-        </p>
-      </section>
+      {/* 2. Brand Intro & Editorial Hallmarks */}
+      <section className="bg-[#FAF8F5] border-y border-[#EAE0D0]/80 py-12 sm:py-16 md:py-20" aria-label="Brand Introduction and Atelier Standards">
+        <div className="max-w-3xl mx-auto px-5 sm:px-6 text-center mb-8 sm:mb-10">
+          <div className="inline-flex items-center justify-center gap-3 mb-3">
+            <span className="w-6 h-[1px] bg-[#C5A059]/70" aria-hidden="true" />
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.28em] text-[#8B5E3C]">
+              The Atelier Promise
+            </span>
+            <span className="w-6 h-[1px] bg-[#C5A059]/70" aria-hidden="true" />
+          </div>
 
-      {/* 3. Editorial Hallmarks Ribbon */}
-      <EditorialBanner />
+          <h2 className="text-3xl sm:text-4xl md:text-[2.75rem] font-serif text-[#1C1917] leading-[1.15] mb-4">
+            Handcrafted Punjabi Juttis{" "}
+            <span className="italic font-light text-[#8B5E3C]">&amp; Bridal Mojaris</span>
+          </h2>
+
+          <p className="text-sm sm:text-base text-stone-600 font-sans font-light leading-relaxed">
+            Beads &amp; Bloom crafts luxury handcrafted Punjabi juttis and bridal mojaris, embroidered by master artisans with pure leather soles and double-padded cushioning. Designed for modern weddings, festive occasions, and everyday elegance. Enjoy Cash on Delivery (COD) across India and express worldwide shipping for trousseaus across the globe.
+          </p>
+        </div>
+
+        <EditorialBanner />
+      </section>
 
       {/* 3. Arch Category Portals */}
       <Suspense fallback={<div className="py-24 px-4"><GridSkeleton count={3} type="arch" /></div>}>

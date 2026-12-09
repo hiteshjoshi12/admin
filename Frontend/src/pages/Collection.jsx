@@ -237,7 +237,7 @@ export default function Collection() {
       />
 
       {/* --- HERO SECTION --- */}
-      <div className="relative w-full h-[40vh] md:h-[50vh] flex items-end pb-12 justify-center overflow-hidden">
+      <div className="relative w-full pt-8 pb-10 md:pt-12 md:pb-14 flex items-center justify-center">
        
         {/* Hero Content */}
         <div className={`relative z-10 text-center px-6 max-w-4xl ${config.text} animate-fade-up`}>

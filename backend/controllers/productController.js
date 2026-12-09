@@ -52,10 +52,13 @@ const getProducts = async (req, res) => {
   try {
     const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 50));
     const page = Math.max(1, Number(req.query.pageNumber) || 1);
-    const cacheKey = `products_${JSON.stringify(req.query)}`;
+    const cacheQuery = { ...req.query };
+    delete cacheQuery._cb;
+    const cacheKey = `products_${JSON.stringify(cacheQuery)}`;
 
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
-    res.setHeader('Vary', 'Accept-Encoding, Origin');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
 
     if (cache.has(cacheKey)) return res.json(cache.get(cacheKey));
 
@@ -102,12 +105,17 @@ const getProducts = async (req, res) => {
     }
 
     const count = await Product.countDocuments(query);
-    const products = await Product.find(query)
+    const rawProducts = await Product.find(query)
       .select("-description -careInstructions -imageDetails -comfortNotes -fitTip -oldSlugs -material -color -embellishment -lining -sole -occasions -__v -updatedAt") 
       .sort(sortOption)
       .limit(pageSize)
       .skip(pageSize * (page - 1))
       .lean();
+
+    const products = rawProducts.map((p) => ({
+      ...p,
+      images: Array.isArray(p.images) ? p.images.slice(0, 2) : [],
+    }));
 
     const responseData = { products, page, pages: Math.ceil(count / pageSize), totalProducts: count };
     cache.set(cacheKey, responseData);
